@@ -1,25 +1,133 @@
 name: publish
-# Tag-triggered npm publish. Tag format: vX.Y.Z
-# Secrets required: NPM_TOKEN (granular publish token)
+# Tag-triggered release. Tag format: vX.Y.Z (must equal package.json "version").
+#   1. Builds and publishes amazon-scraper-api-mcp to npm (skipped if that version already exists).
+#   2. Publishes server.json to the official MCP Registry under com.amazonscraperapi/* (DNS auth).
+#
+# Secrets required (repo Settings > Secrets and variables > Actions, ideally on the
+# "mcp-registry-publish" environment restricted to v* tags):
+#   NPM_TOKEN        npm granular publish token for amazon-scraper-api-mcp
+#   MCP_PRIVATE_KEY  hex Ed25519 private key whose public half is in the amazonscraperapi.com apex TXT record
+#
+# Re-running a failed job is safe: the npm step skips an already-published version.
 
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
 
 jobs:
   publish:
     runs-on: ubuntu-latest
+    environment: mcp-registry-publish
     permissions:
       contents: read
-      id-token: write
+      id-token: write # npm provenance
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.21
+      MCP_DOMAIN: amazonscraperapi.com
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
         with:
           node-version: 20
           registry-url: 'https://registry.npmjs.org'
-      - run: npm install
+
+      - name: Check tag matches package.json version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          set -euo pipefail
+          TAG_VERSION="${GITHUB_REF#refs/tags/v}"
+          PKG_VERSION="$(node -p "require('./package.json').version")"
+          if [ "$TAG_VERSION" != "$PKG_VERSION" ]; then
+            echo "Tag v$TAG_VERSION does not match package.json version $PKG_VERSION" >&2
+            exit 1
+          fi
+
+      - run: npm ci
       - run: npm run build
-      - run: npm publish --access public --provenance
+
+      ### npm
+
+      - name: Publish to npm (skip if version already published)
+        run: |
+          set -euo pipefail
+          NAME="$(node -p "require('./package.json').name")"
+          VERSION="$(node -p "require('./package.json').version")"
+          if npm view "$NAME@$VERSION" version >/dev/null 2>&1; then
+            echo "$NAME@$VERSION already on npm, skipping npm publish"
+          else
+            npm publish --access public --provenance
+          fi
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      ### Official MCP Registry
+
+      - name: Sync server.json version with package.json
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./package.json').version")"
+          jq --arg v "$VERSION" '.version = $v | .packages[0].version = $v' server.json > server.tmp
+          mv server.tmp server.json
+          cat server.json
+
+      - name: Check server.json name matches package.json mcpName
+        run: |
+          set -euo pipefail
+          MCP_NAME="$(node -p "require('./package.json').mcpName")"
+          SERVER_NAME="$(jq -r .name server.json)"
+          if [ "$MCP_NAME" != "$SERVER_NAME" ]; then
+            echo "package.json mcpName ($MCP_NAME) != server.json name ($SERVER_NAME)" >&2
+            exit 1
+          fi
+
+      - name: Wait for npm to serve the new version
+        run: |
+          set -euo pipefail
+          NAME="$(node -p "require('./package.json').name")"
+          VERSION="$(node -p "require('./package.json').version")"
+          for i in $(seq 1 30); do
+            if [ "$(npm view "$NAME@$VERSION" mcpName 2>/dev/null)" = "$(jq -r .name server.json)" ]; then
+              echo "npm serves $NAME@$VERSION with matching mcpName"; exit 0
+            fi
+            sleep 10
+          done
+          echo "npm did not serve $NAME@$VERSION with the expected mcpName within 5 minutes" >&2
+          exit 1
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      - name: Download and verify mcp-publisher
+        run: |
+          set -euo pipefail
+          os="$(uname -s | tr '[:upper:]' '[:lower:]')"
+          arch="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
+          archive="mcp-publisher_${os}_${arch}.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+
+      - name: Validate server.json
+        run: ./mcp-publisher validate server.json
+
+      - name: Authenticate to MCP Registry (DNS)
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s' "$MCP_PRIVATE_KEY" > "$RUNNER_TEMP/mcp-key.hex"
+          ./mcp-publisher login dns --domain "$MCP_DOMAIN" --private-key-file "$RUNNER_TEMP/mcp-key.hex"
+          rm -f "$RUNNER_TEMP/mcp-key.hex"
+        env:
+          MCP_PRIVATE_KEY: ${{ secrets.MCP_PRIVATE_KEY }}
+
+      - name: Publish server to MCP Registry
+        run: ./mcp-publisher publish server.json

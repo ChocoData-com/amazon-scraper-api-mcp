@@ -30,7 +30,7 @@ Each returns structured JSON: title, price, rating, reviews count, availability,
 |---|---|
 | Median latency (product, US) | **~2.6 s** |
 | P95 latency | **~6 s** |
-| Price / 1,000 requests | **$0.50** flat |
+| Price / 1,000 requests | **$0.90** pay-as-you-go after 1,000 free requests (plans from $19/mo) |
 | Marketplaces | **20+** |
 
 ## Claude Desktop setup

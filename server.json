@@ -1,9 +1,10 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.ChocoData-com/amazon-scraper-api-mcp",
-  "description": "Scrape Amazon products, search, and async batch ASIN lookups across 20 marketplaces",
+  "name": "com.amazonscraperapi/amazon-scraper-api",
   "title": "Amazon Scraper API",
-  "version": "0.1.6",
+  "description": "Scrape Amazon products, search, and async batch ASIN lookups across 20 marketplaces",
+  "version": "0.1.7",
+  "websiteUrl": "https://amazonscraperapi.com",
   "repository": {
     "url": "https://github.com/ChocoData-com/amazon-scraper-api-mcp",
     "source": "github",
@@ -14,14 +15,14 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "amazon-scraper-api-mcp",
-      "version": "0.1.6",
+      "version": "0.1.7",
       "transport": {
         "type": "stdio"
       },
       "environmentVariables": [
         {
           "name": "ASA_API_KEY",
-          "description": "Amazon Scraper API key. Get 1000 free requests (no credit card) at https://app.amazonscraperapi.com",
+          "description": "Amazon Scraper API key. 1,000 free requests, no card: https://app.amazonscraperapi.com",
           "isRequired": true,
           "isSecret": true,
           "format": "string"

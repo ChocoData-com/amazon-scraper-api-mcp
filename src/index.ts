@@ -44,7 +44,7 @@ if (!API_KEY) {
 const client = new AmazonScraperAPI(API_KEY);
 
 const server = new Server(
-  { name: 'amazonscraperapi', version: '0.1.6' },
+  { name: 'amazonscraperapi', version: '0.1.7' },
   { capabilities: { tools: {} } }
 );
 

@@ -1,10 +1,10 @@
 {
   "name": "amazon-scraper-api-mcp",
-  "mcpName": "io.github.ChocoData-com/amazon-scraper-api-mcp",
+  "mcpName": "com.amazonscraperapi/amazon-scraper-api",
   "publishConfig": {
     "access": "public"
   },
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "MCP (Model Context Protocol) server for Amazon Scraper API - drop into Claude Desktop, Cursor, or any MCP client",
   "keywords": [
     "mcp",
