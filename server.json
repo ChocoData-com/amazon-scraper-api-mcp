@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.amazonscraperapi/amazon-scraper-api",
   "title": "Amazon Scraper API",
-  "description": "Scrape Amazon products, search, and async batch ASIN lookups across 20 marketplaces",
-  "version": "0.1.7",
+  "description": "Amazon products, sellers' offers, Best Sellers, search and batch across 20 marketplaces, by ZIP",
+  "version": "0.2.0",
   "websiteUrl": "https://amazonscraperapi.com",
   "repository": {
     "url": "https://github.com/ChocoData-com/amazon-scraper-api-mcp",
@@ -15,7 +15,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "amazon-scraper-api-mcp",
-      "version": "0.1.7",
+      "version": "0.2.0",
       "transport": {
         "type": "stdio"
       },
