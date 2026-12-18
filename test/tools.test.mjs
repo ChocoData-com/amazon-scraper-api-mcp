@@ -101,3 +101,14 @@ test('unknown tool throws UnknownToolError', async () => {
   const { client } = fakeClient();
   await assert.rejects(callTool(client, 'nope', {}), UnknownToolError);
 });
+
+test('every tool has a title and annotations; only batch_create is a write', () => {
+  for (const t of TOOLS) {
+    const write = t.name === 'amazon_batch_create';
+    assert.ok(t.title, t.name);
+    assert.equal(t.annotations.title, t.title);
+    assert.equal(t.annotations.readOnlyHint, !write, t.name);
+    assert.equal(t.annotations.destructiveHint, write, t.name);
+    assert.equal(t.annotations.openWorldHint, t.name !== 'amazon_batch_status', t.name);
+  }
+});

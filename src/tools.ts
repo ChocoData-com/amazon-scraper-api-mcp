@@ -35,9 +35,18 @@ const category = {
     'Chart category: a browse node id ("281407"), a department slug ("electronics"), "slug/node", or an Amazon Best Sellers / New Releases URL. Omit for the all-departments page. Get ids from amazon_bestseller_categories.',
 };
 
+/** Reads live Amazon pages; changes nothing. */
+const LIVE_READ = { readOnlyHint: true, destructiveHint: false, openWorldHint: true };
+/** Reads a job stored in the caller's own account. */
+const OWN_READ = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
+/** Creates a job that spends credits and cannot be undone, so clients should ask first. */
+const START_JOB = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true };
+
 export const TOOLS = [
   {
     name: 'amazon_product',
+    title: 'Get Amazon product',
+    annotations: { title: 'Get Amazon product', ...LIVE_READ },
     description:
       'Fetch structured data for a single Amazon product by ASIN. Returns ~55 fields including title, price, variations, reviews, category ladder, images. 5 credits.',
     inputSchema: {
@@ -57,6 +66,8 @@ export const TOOLS = [
   },
   {
     name: 'amazon_search',
+    title: 'Search Amazon',
+    annotations: { title: 'Search Amazon', ...LIVE_READ },
     description:
       'Run an Amazon keyword search. Returns ONE results page: ranked product listings with organic/sponsored positions, prices, ratings, and image URLs. Call again with start_page to get further pages. 5 credits per page.',
     inputSchema: {
@@ -77,6 +88,8 @@ export const TOOLS = [
   },
   {
     name: 'amazon_offers',
+    title: 'List Amazon offers for a product',
+    annotations: { title: 'List Amazon offers for a product', ...LIVE_READ },
     description:
       "Get every seller's offer for one Amazon ASIN: price, shipping, condition, seller name and rating, FBA, delivery dates, and the Buy Box winner. 10 offers per page; 5 credits per page returned. Use all_pages to fetch every page in one call.",
     inputSchema: {
@@ -106,6 +119,8 @@ export const TOOLS = [
   },
   {
     name: 'amazon_bestsellers',
+    title: 'Get Amazon best sellers',
+    annotations: { title: 'Get Amazon best sellers', ...LIVE_READ },
     description:
       'Get one page of an Amazon Best Sellers or Hot New Releases chart: 50 ranked products (rank, ASIN, title, price, rating, reviews), the category, its breadcrumbs and its subcategories with node ids. Page 1 = ranks 1-50, page 2 = ranks 51-100. 5 credits per page; a partial page (partial: true) is free.',
     inputSchema: {
@@ -121,6 +136,8 @@ export const TOOLS = [
   },
   {
     name: 'amazon_bestseller_categories',
+    title: 'List Amazon best seller categories',
+    annotations: { title: 'List Amazon best seller categories', ...LIVE_READ },
     description:
       'List Amazon Best Sellers departments and subcategories with their slugs and browse node ids, to pick a category for amazon_bestsellers. Pass category to walk down the tree. Free (0 credits), cached 24 h.',
     inputSchema: {
@@ -130,6 +147,8 @@ export const TOOLS = [
   },
   {
     name: 'amazon_batch_create',
+    title: 'Start an Amazon batch job',
+    annotations: { title: 'Start an Amazon batch job', ...START_JOB },
     description:
       'Queue up to 1000 ASINs, search queries, offers lookups or Best Sellers pages for async processing. Returns a batch id - poll with amazon_batch_status or receive a webhook callback.',
     inputSchema: {
@@ -151,6 +170,8 @@ export const TOOLS = [
   },
   {
     name: 'amazon_batch_status',
+    title: 'Get Amazon batch results',
+    annotations: { title: 'Get Amazon batch results', ...OWN_READ },
     description: 'Poll an async batch job for progress + results.',
     inputSchema: {
       type: 'object',
